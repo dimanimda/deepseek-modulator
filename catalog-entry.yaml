@@ -1,0 +1,39 @@
+# Черновик записи для каталога hermes-agent (plugin-catalog/<name>.yaml).
+# Перед PR: заменить <owner> на GitHub-владельца и sha на коммит, опубликованный на GitHub
+# (сейчас sha — локальный коммит репозитория; после push он станет тем же при той же истории).
+name: pi-modulator
+repo: https://github.com/<owner>/hermes-pi-modulator
+sha: d4a766cfdedc0fcdc61b4ab2d9bc5c187bc198b8
+description: >-
+  Runtime guards for DeepSeek models in Hermes sessions: a port of @pathguided/pi-modulator.
+  When the active model matches the bundled profile (deepseek/deepseek-flash), short notes are
+  appended to tool results for known failure patterns (patching source files through the shell,
+  a failed patch anchor, a truncated write, a missing path, serial single-file lookups,
+  post-commit hygiene), a compact environment fact sheet is added on the first turn, and a broad
+  recursive traversal of the user's home directory is refused before the command runs. The
+  upstream engine, rule profiles and schemas are vendored unmodified (Apache-2.0, NOTICE kept) and
+  run in one long-lived Node process per session. Requires Node.js >= 22.19 on PATH. Disclosure —
+  starts one background node process per session that stays alive until the session ends; reads
+  files under the session cwd only when the engine inspects an edit anchor; appends text to tool
+  results and can block recursive traversal commands; no network calls unless a profile is set to
+  an https URL; no credentials, no telemetry.
+maintainer: <owner>
+tier: community
+category: tools
+docs_url: https://github.com/<owner>/hermes-pi-modulator#readme
+requires_hermes: ">=1.0.0"
+version: "0.1.0"
+readme: true
+platforms: []
+capabilities:
+  provides_tools: []
+  provides_hooks:
+    - on_session_start
+    - on_session_end
+    - pre_llm_call
+    - pre_tool_call
+    - transform_tool_result
+    - post_llm_call
+    - pre_verify
+  provides_middleware: []
+  requires_env: []
