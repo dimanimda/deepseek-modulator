@@ -2,7 +2,7 @@
 # Файл — черновик PR: sha пинит опубликованный коммит репозитория.
 name: pi-modulator
 repo: https://github.com/dimanimda/hermes-pi-modulator
-sha: 94083463f638c694797db39cd25f15baa8414056
+sha: e35b28c67d6786a726eabc102e6b5a3118a22916
 description: >-
   Runtime guards for DeepSeek models in Hermes sessions: a port of @pathguided/pi-modulator.
   When the active model matches the bundled profile (deepseek/deepseek-flash), short notes are
