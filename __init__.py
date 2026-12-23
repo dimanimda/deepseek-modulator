@@ -1,4 +1,4 @@
-"""pi-modulator — рантайм-правила для DeepSeek в сессиях Hermes.
+"""deepseek-modulator — рантайм-правила для DeepSeek в сессиях Hermes.
 
 Порт @pathguided/pi-modulator (github.com/PathGuided/pi-modulator): его ядро
 (src/engine.mjs, JSON-профили, парсер спецификаций) уже не зависит от Pi, сюда
@@ -34,16 +34,16 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-logger = logging.getLogger("plugins.pi-modulator")
+logger = logging.getLogger("plugins.deepseek-modulator")
 
 PLUGIN_DIR = Path(__file__).resolve().parent
 BRIDGE_JS = PLUGIN_DIR / "bridge.mjs"
 # Пусто = встроенный движок (каталог engine/ рядом с плагином); путь или
-# PI_MODULATOR_ENGINE — сторонний клон @pathguided/pi-modulator.
-DEFAULT_ENGINE = os.environ.get("PI_MODULATOR_ENGINE") or ""
+# MODULATOR_ENGINE — сторонний клон @pathguided/pi-modulator.
+DEFAULT_ENGINE = os.environ.get("MODULATOR_ENGINE") or ""
 
 # Настройки заполняет register(ctx); значения по умолчанию можно переопределить
-# в config.yaml (plugins.entries.pi-modulator.settings.*).
+# в config.yaml (plugins.entries.deepseek-modulator.settings.*).
 _SETTINGS: dict[str, Any] = {
     "engine_path": DEFAULT_ENGINE,
     "profile": "deepseek-official-v2",
@@ -109,14 +109,14 @@ def _provider_default() -> str:
 
 
 def _ledger_line(record: dict[str, Any]) -> None:
-    """Дописать строку журнала правил в plugin-data/pi-modulator/events.jsonl."""
+    """Дописать строку журнала правил в plugin-data/deepseek-modulator/events.jsonl."""
     try:
-        path = _home_path("plugin-data", "pi-modulator", "events.jsonl")
+        path = _home_path("plugin-data", "deepseek-modulator", "events.jsonl")
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
     except Exception:
-        logger.debug("pi-modulator: ledger write failed", exc_info=True)
+        logger.debug("deepseek-modulator: ledger write failed", exc_info=True)
 
 
 def _log_events(session_id: str, kind: str, events: Any) -> None:
@@ -125,12 +125,12 @@ def _log_events(session_id: str, kind: str, events: Any) -> None:
         if not isinstance(ev, dict):
             continue
         try:
-            logger.info("pi-modulator %s session=%s rule=%s action=%s", kind, session_id,
+            logger.info("deepseek-modulator %s session=%s rule=%s action=%s", kind, session_id,
                         ev.get("ruleId"), ev.get("action"))
             _ledger_line({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "session_id": session_id,
                           "kind": kind, **ev})
         except Exception:
-            logger.debug("pi-modulator: event log failed", exc_info=True)
+            logger.debug("deepseek-modulator: event log failed", exc_info=True)
 
 
 class _BridgeError(RuntimeError):
@@ -138,7 +138,7 @@ class _BridgeError(RuntimeError):
 
 
 class _Bridge:
-    """Долгоживущий Node-процесс с одной сессией движка pi-modulator.
+    """Долгоживущий Node-процесс с одной сессией движка @pathguided/pi-modulator.
 
     Обмен построчный JSON по stdio; запросы сериализуются замком. Если процесс
     не ответил за отведённое время, мост убивается и помечается мёртвым — плагин
@@ -160,8 +160,8 @@ class _Bridge:
         """Поднять процесс Node и прочитать его строку готовности."""
         node = shutil.which("node") or "node"
         env = dict(os.environ)
-        env["PI_MODULATOR_ENGINE"] = str(_SETTINGS.get("engine_path") or DEFAULT_ENGINE)
-        stderr_path = _home_path("plugin-data", "pi-modulator", "bridge.stderr.log")
+        env["MODULATOR_ENGINE"] = str(_SETTINGS.get("engine_path") or DEFAULT_ENGINE)
+        stderr_path = _home_path("plugin-data", "deepseek-modulator", "bridge.stderr.log")
         stderr_path.parent.mkdir(parents=True, exist_ok=True)
         self._stderr = open(stderr_path, "a", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen(
@@ -219,11 +219,11 @@ class _Bridge:
         thread.start()
         thread.join(timeout if timeout is not None else self.default_timeout)
         if thread.is_alive():
-            logger.warning("pi-modulator: bridge timeout on %s; disabling session bridge", action)
+            logger.warning("deepseek-modulator: bridge timeout on %s; disabling session bridge", action)
             self.close()
             return {"ok": False, "error": "timeout"}
         if "error" in box:
-            logger.warning("pi-modulator: bridge error on %s: %s", action, box["error"])
+            logger.warning("deepseek-modulator: bridge error on %s: %s", action, box["error"])
             self.close()
             return {"ok": False, "error": box["error"]}
         resp = box.get("resp") or {"ok": False, "error": "no response"}
@@ -271,7 +271,7 @@ def _make_bridge(session_id: str, model: str) -> Optional[_Bridge]:
     try:
         bridge = _Bridge(session_id, model or "")
     except Exception as exc:  # noqa: BLE001
-        logger.warning("pi-modulator: bridge start failed: %s", exc)
+        logger.warning("deepseek-modulator: bridge start failed: %s", exc)
         return None
     provider = _provider_default()
     model_id = model or _model_config()[1]
@@ -284,10 +284,10 @@ def _make_bridge(session_id: str, model: str) -> Optional[_Bridge]:
         provider=provider, modelId=model_id, shadow=shadow,
     )
     if not resp.get("ok"):
-        logger.warning("pi-modulator: configure failed: %s", resp.get("error"))
+        logger.warning("deepseek-modulator: configure failed: %s", resp.get("error"))
         bridge.close()
         return None
-    logger.info("pi-modulator: session=%s status=%s role=%s profile=%s sha=%s",
+    logger.info("deepseek-modulator: session=%s status=%s role=%s profile=%s sha=%s",
                 session_id, resp.get("status"), resp.get("role"), resp.get("profileId"),
                 (resp.get("sha256") or "")[:12])
     bridge._status = resp  # noqa: SLF001 — статус хранится тут же, отдельного API нет
@@ -296,7 +296,7 @@ def _make_bridge(session_id: str, model: str) -> Optional[_Bridge]:
 
 def _bridge(session_id: Optional[str], model: str = "") -> Optional[_Bridge]:
     """Вернуть (создав при необходимости) мост сессии; None, если он недоступен."""
-    if _env_flag("PI_MODULATOR_OFF"):
+    if _env_flag("MODULATOR_OFF"):
         return None
     key = str(session_id or "default")
     with _BRIDGES_LOCK:
@@ -326,7 +326,7 @@ def _on_session_start(session_id: str = "", model: str = "", **_: Any) -> None:
     try:
         _bridge(session_id, model)
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: on_session_start failed", exc_info=True)
+        logger.debug("deepseek-modulator: on_session_start failed", exc_info=True)
     return None
 
 
@@ -335,7 +335,7 @@ def _on_session_end(session_id: str = "", **_: Any) -> None:
     try:
         _drop_bridge(session_id)
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: on_session_end failed", exc_info=True)
+        logger.debug("deepseek-modulator: on_session_end failed", exc_info=True)
     return None
 
 
@@ -355,7 +355,7 @@ def _on_pre_llm_call(session_id: str = "", model: str = "", is_first_turn: bool 
                 return {"context": text}
         return None
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: pre_llm_call failed", exc_info=True)
+        logger.debug("deepseek-modulator: pre_llm_call failed", exc_info=True)
         return None
 
 
@@ -374,13 +374,13 @@ def _on_pre_tool_call(tool_name: str = "", args: Any = None, session_id: str = "
             return None
         _log_events(session_id, "pre_tool_call", resp.get("events"))
         if resp.get("block"):
-            reason = str(resp["block"].get("reason") or "blocked by pi-modulator")
+            reason = str(resp["block"].get("reason") or "blocked by deepseek-modulator")
             return {"action": "block", "message": reason}
         if resp.get("modifiedArgs"):
             return {"action": "modify", "args": dict(resp["modifiedArgs"])}
         return None
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: pre_tool_call failed", exc_info=True)
+        logger.debug("deepseek-modulator: pre_tool_call failed", exc_info=True)
         return None
 
 
@@ -405,7 +405,7 @@ def _on_transform_tool_result(tool_name: str = "", args: Any = None, result: Any
             return None
         return result + "\n\n" + "\n\n".join(notes)
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: transform_tool_result failed", exc_info=True)
+        logger.debug("deepseek-modulator: transform_tool_result failed", exc_info=True)
         return None
 
 
@@ -420,7 +420,7 @@ def _on_post_llm_call(session_id: str = "", **_: Any):
         bridge.request("endTurn", toolCalls=calls)
         return None
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: post_llm_call failed", exc_info=True)
+        logger.debug("deepseek-modulator: post_llm_call failed", exc_info=True)
         return None
 
 
@@ -442,7 +442,7 @@ def _on_pre_verify(session_id: str = "", **_: Any):
             return {"action": "continue", "message": str(nudge)}
         return None
     except Exception:  # noqa: BLE001
-        logger.debug("pi-modulator: pre_verify failed", exc_info=True)
+        logger.debug("deepseek-modulator: pre_verify failed", exc_info=True)
         return None
 
 
@@ -521,7 +521,7 @@ def register(ctx) -> None:
         _SETTINGS["profile_sha"] = ctx.get_config("profile_sha", None)
         _SETTINGS["spec"] = ctx.get_config("spec", None)
     except Exception:  # noqa: BLE001 — старые версии Hermes могут не знать get_config
-        logger.debug("pi-modulator: settings fallback to defaults", exc_info=True)
+        logger.debug("deepseek-modulator: settings fallback to defaults", exc_info=True)
     ctx.register_hook("on_session_start", _on_session_start)
     ctx.register_hook("on_session_end", _on_session_end)
     ctx.register_hook("pre_llm_call", _on_pre_llm_call)
@@ -529,7 +529,7 @@ def register(ctx) -> None:
     ctx.register_hook("transform_tool_result", _on_transform_tool_result)
     ctx.register_hook("post_llm_call", _on_post_llm_call)
     ctx.register_hook("pre_verify", _on_pre_verify)
-    ctx.register_system_prompt_section("pi-modulator", _prompt_section, max_chars=1600)
+    ctx.register_system_prompt_section("deepseek-modulator", _prompt_section, max_chars=1600)
     ctx.register_command("modulator", _modulator_command,
-                         description="Управление pi-modulator: status|off|ambient|load|spec",
+                         description="Управление deepseek-modulator: status|off|ambient|load|spec",
                          args_hint="<status|off|ambient|load|spec>")

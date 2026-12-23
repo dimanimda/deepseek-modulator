@@ -1,7 +1,8 @@
-# hermes-pi-modulator
+# deepseek-modulator
 
 Runtime guards for DeepSeek models in Hermes sessions — a port of
 [@pathguided/pi-modulator](https://github.com/PathGuided/pi-modulator) to Hermes agent plugins.
+The repository is `hermes-pi-modulator`; the plugin itself is called `deepseek-modulator`.
 
 The upstream engine, its JSON rule profiles and schemas are vendored under `engine/` unchanged
 (Apache-2.0, see `NOTICE`). This repository adds the Hermes adapter only: hooks that feed Hermes
@@ -36,8 +37,8 @@ Silent turns inject zero bytes: the hook returns `None`, nothing is added to the
 From this repository (once it is published):
 
 ```sh
-hermes plugins install https://github.com/<owner>/hermes-pi-modulator
-hermes plugins enable pi-modulator
+hermes plugins install https://github.com/dimanimda/hermes-pi-modulator
+hermes plugins enable deepseek-modulator
 ```
 
 The plugin loads on the next session start; no restart of the agent process is required for hooks
@@ -45,18 +46,18 @@ after `enable` (the gateway hot-reloads hooks).
 
 ## Settings
 
-`config.yaml` → `plugins.entries.pi-modulator.settings`:
+`config.yaml` → `plugins.entries.deepseek-modulator.settings`:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `role` | `ambient` | `ambient` (notes to tool results) or `off`. `build`/`review` are not enabled in this port. |
-| `shadow` | `false` | Only record what *would have fired* in `plugin-data/pi-modulator/events.jsonl`. Env: `MODULATOR_SHADOW=1`. |
+| `shadow` | `false` | Only record what *would have fired* in `plugin-data/deepseek-modulator/events.jsonl`. Env: `MODULATOR_SHADOW=1`. |
 | `profile` | `deepseek-official-v2` | Bundled profile id, local JSON path or https URL. |
 | `profile_sha` | empty | Expected SHA-256 of the profile; when set, a mismatching profile is refused. |
-| `engine_path` | empty | Override the bundled `engine/` with another checkout of PathGuided/pi-modulator. Env: `PI_MODULATOR_ENGINE`. |
+| `engine_path` | empty | Override the bundled `engine/` with another checkout of PathGuided/pi-modulator. Env: `MODULATOR_ENGINE`. |
 | `provider` | empty | Provider name for profile activation; empty reads `model.provider` from `config.yaml`. |
 
-Kill switch: `PI_MODULATOR_OFF=1` disables all hooks.
+Kill switch: `MODULATOR_OFF=1` disables all hooks.
 
 In-session command: `/modulator status`, `/modulator off`, `/modulator ambient`,
 `/modulator load <id|path|url> [sha256]`, `/modulator spec <path>`.
@@ -100,10 +101,10 @@ plugin silent.
 ## Diagnostics
 
 - `hermes plugins validate <repo>` — manifest, registration and security checks.
-- `hermes plugins doctor pi-modulator` — runtime discovery and hooks.
-- `plugin-data/pi-modulator/events.jsonl` — every fired rule (session, rule, action);
+- `hermes plugins doctor deepseek-modulator` — runtime discovery and hooks.
+- `plugin-data/deepseek-modulator/events.jsonl` — every fired rule (session, rule, action);
   `would_have_fired` lines in shadow mode.
-- `plugin-data/pi-modulator/bridge.stderr.log` — Node bridge errors.
+- `plugin-data/deepseek-modulator/bridge.stderr.log` — Node bridge errors.
 
 ## Disclosure
 

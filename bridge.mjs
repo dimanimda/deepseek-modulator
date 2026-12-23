@@ -14,9 +14,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Движок по умолчанию — встроенный (каталог engine/ рядом с этим файлом);
-// PI_MODULATOR_ENGINE перекрывает путь на сторонний клон.
+// MODULATOR_ENGINE перекрывает путь на сторонний клон.
 const HERE = dirname(fileURLToPath(import.meta.url));
-const engineRoot = process.env.PI_MODULATOR_ENGINE || join(HERE, 'engine');
+const engineRoot = process.env.MODULATOR_ENGINE || join(HERE, 'engine');
 
 // Движок грузим один раз на процесс: профиль и правила читаются из кеша модуля.
 const [{ createModulatorSession }, { loadProfile, matchesModel }, { parseSpecMarkdown }] = await Promise.all([

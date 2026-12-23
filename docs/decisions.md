@@ -28,3 +28,16 @@
 (`catalog-entry.yaml`) — черновик PR в `hermes-agent/plugin-catalog`: поля repo и
 maintainer заменяются после публикации репозитория, sha пинит коммит с кодом.
 `hermes plugins validate` проходит чисто, в том числе `--catalog-entry`.
+
+## 2026-12-23 — переименование плагина в deepseek-modulator
+
+Решили: пока плагин не в каталоге, переименовать его из `pi-modulator` в
+`deepseek-modulator`. Почему: «pi» в имени апстрима означает Pi Coding Agent,
+а в Hermes от Pi ничего нет — в списке плагинов каталога имя читалось бы как
+«плагин для Pi». Переименованы: `plugin.yaml` (name), запись каталога
+(`plugin-catalog/deepseek-modulator.yaml`), каталог установки
+`$HERMES_HOME/plugins/deepseek-modulator`, журнал `plugin-data/deepseek-modulator`,
+секция системного промпта и переменные окружения `MODULATOR_ENGINE` /
+`MODULATOR_SHADOW` / `MODULATOR_OFF`. Команда `/modulator`, имена мета-инструментов
+и формулировки движка не менялись — они принадлежат апстриму; атрибуция
+`@pathguided/pi-modulator` в README, NOTICE и `engine/` сохранена.

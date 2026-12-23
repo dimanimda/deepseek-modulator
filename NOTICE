@@ -1,5 +1,5 @@
-pi-modulator for Hermes
-Copyright 2026 the Hermes pi-modulator port authors
+deepseek-modulator (Hermes plugin)
+Copyright 2026 the deepseek-modulator plugin authors
 
 This product bundles the engine, rule profiles and JSON schemas of
 @pathguided/pi-modulator (https://github.com/PathGuided/pi-modulator),

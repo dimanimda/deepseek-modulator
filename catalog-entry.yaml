@@ -1,6 +1,6 @@
-# Запись для каталога hermes-agent (plugin-catalog/pi-modulator.yaml).
+# Запись для каталога hermes-agent (plugin-catalog/deepseek-modulator.yaml).
 # Файл — черновик PR: sha пинит опубликованный коммит репозитория.
-name: pi-modulator
+name: deepseek-modulator
 repo: https://github.com/dimanimda/hermes-pi-modulator
 sha: e35b28c67d6786a726eabc102e6b5a3118a22916
 description: >-
