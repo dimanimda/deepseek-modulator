@@ -2,7 +2,6 @@
 
 Runtime guards for DeepSeek models in Hermes sessions — a port of
 [@pathguided/pi-modulator](https://github.com/PathGuided/pi-modulator) to Hermes agent plugins.
-The repository is `hermes-pi-modulator`; the plugin itself is called `deepseek-modulator`.
 
 The upstream engine, its JSON rule profiles and schemas are vendored under `engine/` unchanged
 (Apache-2.0, see `NOTICE`). This repository adds the Hermes adapter only: hooks that feed Hermes
@@ -37,7 +36,7 @@ Silent turns inject zero bytes: the hook returns `None`, nothing is added to the
 From this repository (once it is published):
 
 ```sh
-hermes plugins install https://github.com/dimanimda/hermes-pi-modulator
+hermes plugins install https://github.com/dimanimda/deepseek-modulator
 hermes plugins enable deepseek-modulator
 ```
 

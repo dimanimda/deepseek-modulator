@@ -41,3 +41,9 @@ maintainer заменяются после публикации репозито
 `MODULATOR_SHADOW` / `MODULATOR_OFF`. Команда `/modulator`, имена мета-инструментов
 и формулировки движка не менялись — они принадлежат апстриму; атрибуция
 `@pathguided/pi-modulator` в README, NOTICE и `engine/` сохранена.
+
+## 2026-12-23 — репозиторий переименован в deepseek-modulator
+
+Репозиторий на GitHub переименован из `hermes-pi-modulator` в `deepseek-modulator`
+вслед за плагином; `repo` и `docs_url` в записи каталога и ссылка установки в README
+обновлены на канонический адрес.
