@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathguided.ai/schemas/modulator-adapter-capabilities/v2.json",
+  "title": "PathGuided Pi Modulator Adapter Capabilities & Budgets (v2)",
+  "description": "Declares which delivery and observation hooks an adapter supports, non-overridable start/mid-session/retry/parent-task budgets, and deterministic conflict-resolution defaults.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "adapter_id",
+    "adapter_version",
+    "capabilities",
+    "budgets",
+    "conflict_resolution"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pathguided-modulator-adapter-capabilities/v2"
+    },
+    "adapter_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "adapter_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "capabilities": {
+      "$ref": "#/$defs/capabilities"
+    },
+    "storage": {
+      "$ref": "#/$defs/storage"
+    },
+    "budgets": {
+      "$ref": "#/$defs/budgets"
+    },
+    "conflict_resolution": {
+      "$ref": "#/$defs/conflictResolution"
+    }
+  },
+  "$defs": {
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tell",
+        "change_input",
+        "change_output",
+        "refuse_call",
+        "refuse_finish",
+        "isolated_review",
+        "cancel_observation"
+      ],
+      "properties": {
+        "tell": {
+          "type": "boolean",
+          "description": "Can attach rule messages at session start or on tool results."
+        },
+        "change_input": {
+          "type": "boolean",
+          "description": "Can apply built-in transforms to proposed tool call inputs while preserving approval checks."
+        },
+        "change_output": {
+          "type": "boolean",
+          "description": "Can apply built-in transforms to tool results while preserving errors and keeping offloaded files outside the checkout."
+        },
+        "refuse_call": {
+          "type": "boolean",
+          "description": "Can block a proposed tool call before execution."
+        },
+        "refuse_finish": {
+          "type": "boolean",
+          "description": "Can block a finish attempt and return a continuation reason."
+        },
+        "isolated_review": {
+          "type": "boolean",
+          "description": "Can run a same-model review against a frozen snapshot or isolated worktree without mutating the builder checkout."
+        },
+        "cancel_observation": {
+          "type": "boolean",
+          "description": "Can observe cancellation and timeout events distinctly from accepted finishes."
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "artifact_dir_outside_checkout": { "type": "boolean" },
+        "local_records_default": { "type": "boolean" }
+      }
+    },
+    "startBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_bytes", "stable_prefix"],
+      "properties": {
+        "max_bytes": { "type": "integer", "minimum": 0, "maximum": 262144 },
+        "max_tokens": { "type": "integer", "minimum": 0, "maximum": 65536 },
+        "max_messages": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "stable_prefix": { "type": "boolean" }
+      }
+    },
+    "midSessionBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_messages_per_turn",
+        "max_bytes_per_turn",
+        "default_cooldown_turns",
+        "append_at_turn_tail"
+      ],
+      "properties": {
+        "max_messages_per_turn": { "type": "integer", "minimum": 0, "maximum": 32 },
+        "max_bytes_per_turn": { "type": "integer", "minimum": 0, "maximum": 131072 },
+        "default_cooldown_turns": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "append_at_turn_tail": { "type": "boolean" }
+      }
+    },
+    "retryCeilings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_tool_refusals_per_session",
+        "max_finish_refusals_per_session",
+        "max_refusals_per_unresolved_state",
+        "max_review_passes_per_session",
+        "max_review_depth"
+      ],
+      "properties": {
+        "max_tool_refusals_per_session": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "max_finish_refusals_per_session": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "max_refusals_per_unresolved_state": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "max_review_passes_per_session": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "max_review_depth": { "type": "integer", "minimum": 0, "maximum": 5 }
+      }
+    },
+    "parentTaskLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["charge_reviews_and_retries"],
+      "properties": {
+        "max_elapsed_ms": { "type": ["integer", "null"], "minimum": 0 },
+        "max_spend_usd": { "type": ["number", "null"], "minimum": 0 },
+        "charge_reviews_and_retries": { "type": "boolean" }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "mid_session", "retries"],
+      "properties": {
+        "start": { "$ref": "#/$defs/startBudget" },
+        "mid_session": { "$ref": "#/$defs/midSessionBudget" },
+        "retries": { "$ref": "#/$defs/retryCeilings" },
+        "parent_task_limits": { "$ref": "#/$defs/parentTaskLimits" }
+      }
+    },
+    "conflictResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action_precedence",
+        "combine_finish_refusals",
+        "finish_refusals_before_review",
+        "max_changes_per_target",
+        "pack_precedence",
+        "tie_breaker",
+        "message_cap_exempts_refusal",
+        "message_cap_exempts_obligation_arming",
+        "fail_closed_on_missing_capability"
+      ],
+      "properties": {
+        "action_precedence": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["refuse", "change", "review", "tell"]
+          }
+        },
+        "combine_finish_refusals": { "type": "boolean" },
+        "finish_refusals_before_review": { "type": "boolean" },
+        "max_changes_per_target": { "type": "integer", "const": 1 },
+        "pack_precedence": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["team", "stack", "universal"]
+          }
+        },
+        "tie_breaker": {
+          "type": "string",
+          "enum": ["stable_rule_id"]
+        },
+        "message_cap_exempts_refusal": { "type": "boolean" },
+        "message_cap_exempts_obligation_arming": { "type": "boolean" },
+        "fail_closed_on_missing_capability": { "type": "boolean" }
+      }
+    }
+  }
+}

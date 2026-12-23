@@ -1,0 +1,713 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pathguided.ai/schemas/modulator-profile/v1.json",
+  "title": "PathGuided Pi Modulator Declarative Profile (v1)",
+  "description": "Strictly declarative model-specific modulation profile for @pathguided/pi-modulator. Zero executable code, zero shell commands, zero arbitrary regexes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id",
+    "version",
+    "match",
+    "compute_bounds",
+    "composition",
+    "rules",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "pathguided-modulator-profile/v1"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([+-][0-9A-Za-z.-]+)?$"
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selector",
+        "provider",
+        "model_id",
+        "wire_api",
+        "aliases"
+      ],
+      "properties": {
+        "selector": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]+/[a-zA-Z0-9._:-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]+$"
+        },
+        "model_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._:-]+$"
+        },
+        "wire_api": {
+          "type": "string",
+          "enum": [
+            "openai-completions",
+            "openai-responses",
+            "anthropic-messages",
+            "google-generative-ai",
+            "bedrock-converse",
+            "any"
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9._-]+/[a-zA-Z0-9._:-]+$"
+          }
+        }
+      }
+    },
+    "compute_bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ambient_thinking",
+        "build_thinking",
+        "review_thinking",
+        "context_ceiling_tokens"
+      ],
+      "properties": {
+        "ambient_thinking": {
+          "$ref": "#/$defs/thinkingLevel"
+        },
+        "build_thinking": {
+          "$ref": "#/$defs/thinkingLevel"
+        },
+        "review_thinking": {
+          "$ref": "#/$defs/thinkingLevel"
+        },
+        "context_ceiling_tokens": {
+          "type": ["integer", "null"],
+          "minimum": 4096,
+          "maximum": 2000000
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_turn0_tokens",
+        "max_nudges_per_turn",
+        "shared_completion_refusals"
+      ],
+      "properties": {
+        "max_turn0_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000
+        },
+        "max_nudges_per_turn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "shared_completion_refusals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "review_dev_record": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "review_tendency": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "display_name",
+        "profiled_at",
+        "source_commit_or_cohort"
+      ],
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "profiled_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "source_commit_or_cohort": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "experimental", "deprecated"]
+        },
+        "source_url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$",
+          "maxLength": 512
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    }
+  },
+  "$defs": {
+    "thinkingLevel": {
+      "type": ["string", "null"],
+      "enum": ["off", "minimal", "low", "medium", "high", "xhigh", "max", null]
+    },
+    "pathway": {
+      "type": "string",
+      "enum": [
+        "turn0_system_rule",
+        "runtime_plumbing",
+        "tool_result_nudge",
+        "completion_gate",
+        "fresh_context_subsession",
+        "native_tool_contract",
+        "assistant_prefill"
+      ]
+    },
+    "primitive": {
+      "type": "string",
+      "enum": [
+        "env_fact_sheet",
+        "edit_ergonomics",
+        "partial_write_recovery",
+        "missing_path_inventory",
+        "shell_patch_guard",
+        "serial_lookup_stop",
+        "parallelize_serial_tools",
+        "pre_commit_hygiene",
+        "green_checkpoint_guard",
+        "stuck_repair_pivot",
+        "runtime_plumbing",
+        "turn0_rule",
+        "junior_protocol_gate",
+        "cold_diff_audit",
+        "verification_gate",
+        "review_inspection_nudges",
+        "review_verdict_gates",
+        "fresh_context_subsession"
+      ]
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "difficulties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["easy", "medium", "hard"]
+          }
+        },
+        "language_runtimes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["compiled", "interpreted"]
+          }
+        },
+        "scope_footprints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["single_file", "multi_file", "cross_module"]
+          }
+        },
+        "task_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["feature", "bugfix", "refactor", "test", "docs_config"]
+          }
+        },
+        "exclude_task_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["feature", "bugfix", "refactor", "test", "docs_config"]
+          }
+        },
+        "requires_features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "has_worked_examples",
+              "has_consumed_contracts",
+              "has_production_code",
+              "has_executable_code",
+              "has_test_files",
+              "has_spec"
+            ]
+          }
+        },
+        "requires_any_feature": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "has_worked_examples",
+              "has_consumed_contracts",
+              "has_production_code",
+              "has_executable_code",
+              "has_test_files",
+              "has_spec"
+            ]
+          }
+        }
+      }
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,63}$": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "primitive",
+        "role",
+        "mode",
+        "priority",
+        "when",
+        "pathway",
+        "fallback_pathway",
+        "max_doses",
+        "cooldown_turns",
+        "params",
+        "templates"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,63}$"
+        },
+        "primitive": {
+          "$ref": "#/$defs/primitive"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ambient", "build", "review", "both"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ambient", "task_contract"]
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "pathway": {
+          "$ref": "#/$defs/pathway"
+        },
+        "fallback_pathway": {
+          "oneOf": [
+            { "$ref": "#/$defs/pathway" },
+            { "type": "null" }
+          ]
+        },
+        "max_doses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "cooldown_turns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "params": {
+          "type": "object"
+        },
+        "templates": {
+          "$ref": "#/$defs/templates"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "primitive": { "const": "env_fact_sheet" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enable_env_fact_sheet": { "type": "boolean" },
+                  "enable_review_env_fact_sheet": { "type": "boolean" },
+                  "max_chars": { "type": "integer", "minimum": 64, "maximum": 4000 },
+                  "timeout_ms": { "type": "integer", "minimum": 50, "maximum": 5000 },
+                  "include_systems_addendum": { "type": "boolean" },
+                  "include_downstream_steps": { "type": "boolean" },
+                  "estimated_tokens": { "type": "integer", "minimum": 0, "maximum": 1000 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "edit_ergonomics" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "context_lines": { "type": "integer", "minimum": 1, "maximum": 100 },
+                  "normalize_overlapping_edits": { "type": "boolean" },
+                  "excerpt_after_consecutive_errors": { "type": "integer", "minimum": 1, "maximum": 10 },
+                  "excerpt_radius_lines": { "type": "integer", "minimum": 1, "maximum": 100 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "partial_write_recovery" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "two_stage_lexical_and_syntax": { "type": "boolean" },
+                  "block_completion_on_syntax_error": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "missing_path_inventory" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "checkout_relative_only": { "type": "boolean" },
+                  "max_entries": { "type": "integer", "minimum": 1, "maximum": 100 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "shell_patch_guard" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "tool_mode": { "type": "string", "enum": ["apply_patch", "chat_ro_rich", "edit_write"] },
+                  "block_heredoc_writes": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "serial_lookup_stop" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_streak": { "type": "integer", "minimum": 2, "maximum": 20 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "parallelize_serial_tools" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_streak": { "type": "integer", "minimum": 2, "maximum": 20 },
+                  "max_fires": { "type": "integer", "minimum": 1, "maximum": 10 },
+                  "scope": { "type": "string", "enum": ["midrun", "review", "both"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "pre_commit_hygiene" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "check_syntax": { "type": "boolean" },
+                  "check_git_diff": { "type": "boolean" },
+                  "check_stray_artifacts": { "type": "boolean" },
+                  "check_git_ignore": { "type": "boolean" },
+                  "check_warning_suppressions": { "type": "boolean" },
+                  "check_tmpdir_leaks": { "type": "boolean" },
+                  "check_post_commit_dirty": { "type": "boolean" },
+                  "block_completion_on_hygiene_defect": { "type": "boolean" },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "green_checkpoint_guard" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_regressed_cycles": { "type": "integer", "minimum": 1, "maximum": 10 },
+                  "brake_spin_on_green": { "type": "boolean" },
+                  "max_unchanged_green_turns": { "type": "integer", "minimum": 1, "maximum": 10 },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "stuck_repair_pivot" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_identical_cycles": { "type": "integer", "minimum": 2, "maximum": 10 },
+                  "max_fires": { "type": "integer", "minimum": 1, "maximum": 5 },
+                  "include_diff_contrast": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "runtime_plumbing" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "widen_small_reads": { "type": "boolean" },
+                  "max_file_lines": { "type": "integer", "minimum": 50, "maximum": 10000 },
+                  "narrow_limit": { "type": "integer", "minimum": 10, "maximum": 5000 },
+                  "offload_oversized_handles": { "type": "boolean" },
+                  "offload_max_bytes": { "type": "integer", "minimum": 1024, "maximum": 1048576 },
+                  "offload_max_lines": { "type": "integer", "minimum": 20, "maximum": 10000 },
+                  "offload_max_fires": { "type": "integer", "minimum": 1, "maximum": 20 },
+                  "downshift_thinking_on_length": { "type": "boolean" },
+                  "downshift_max_doses": { "type": "integer", "minimum": 1, "maximum": 5 },
+                  "drift_threshold": { "type": "number", "minimum": 0.1, "maximum": 0.99 },
+                  "enable_context_optimizer": { "type": "boolean" },
+                  "context_ceiling_tokens": { "type": "integer", "minimum": 4096, "maximum": 2000000 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "turn0_rule" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "estimated_tokens": { "type": "integer", "minimum": 0, "maximum": 2000 },
+                  "section_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,63}$" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "junior_protocol_gate" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_spec_chars": { "type": "integer", "minimum": 0, "maximum": 200000 },
+                  "min_requirements": { "type": "integer", "minimum": 0, "maximum": 200 },
+                  "require_pre_edit_matrix": { "type": "boolean" },
+                  "require_new_test_file": { "type": "boolean" },
+                  "early_matrix_nudge_after_reads": { "type": "integer", "minimum": 1, "maximum": 50 },
+                  "deadline_silence_ms": { "type": "integer", "minimum": 0, "maximum": 3600000 },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "cold_diff_audit" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min_changed_lines": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                  "adversarial_checklist": { "type": "boolean" },
+                  "same_model_only": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "verification_gate" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["blackbox_contract", "mutant_kill", "literal_spec_drift", "real_producer"]
+                  },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                  "require_external_probe": { "type": "boolean" },
+                  "cleanup_temp_probes": { "type": "boolean" },
+                  "min_mutants": { "type": "integer", "minimum": 1, "maximum": 20 },
+                  "max_mutants": { "type": "integer", "minimum": 1, "maximum": 20 },
+                  "disposable_tmpdir_only": { "type": "boolean" },
+                  "parse_consumed_contracts_only": { "type": "boolean" },
+                  "flake_stress_iterations": { "type": "integer", "minimum": 1, "maximum": 50 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "review_inspection_nudges" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["seam_audit", "live_probe"]
+                  },
+                  "min_tool_calls": { "type": "integer", "minimum": 1, "maximum": 50 },
+                  "max_fires": { "type": "integer", "minimum": 1, "maximum": 5 },
+                  "require_zero_exec_commands": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "review_verdict_gates" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "escalate_demoted_finding",
+                      "triage_blocking_findings",
+                      "trace_prod_from_test_flaw",
+                      "calibration_over_pass_or_reject",
+                      "verify_runtime_claim",
+                      "require_reachable_witness"
+                    ]
+                  },
+                  "max_blocking": { "type": "integer", "minimum": 1, "maximum": 20 },
+                  "max_refusals": { "type": "integer", "minimum": 0, "maximum": 5 },
+                  "evidence_only_mode": { "type": "string", "enum": ["trace-production", "strict"] },
+                  "direction": { "type": "string", "enum": ["over-pass", "over-reject"] },
+                  "require_exec_command": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "primitive": { "const": "fresh_context_subsession" } } },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "same_model_only": { "type": "boolean" },
+                  "max_repair_passes": { "type": "integer", "minimum": 1, "maximum": 5 },
+                  "cleanup_temp_tests": { "type": "boolean" },
+                  "standard_prompt_paired_review": { "type": "boolean" },
+                  "adopt_on_needs_fix": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

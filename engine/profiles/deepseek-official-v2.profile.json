@@ -1,0 +1,458 @@
+{
+  "schema_version": "pathguided-modulator-profile/v1",
+  "profile_id": "deepseek-official-v2",
+  "version": "2.1.0",
+  "match": {
+    "selector": "deepseek/deepseek-flash",
+    "provider": "deepseek",
+    "model_id": "deepseek-flash",
+    "wire_api": "openai-completions",
+    "aliases": []
+  },
+  "compute_bounds": {
+    "ambient_thinking": "max",
+    "build_thinking": "max",
+    "review_thinking": "max",
+    "context_ceiling_tokens": null
+  },
+  "composition": {
+    "max_turn0_tokens": 350,
+    "max_nudges_per_turn": 2,
+    "shared_completion_refusals": 1
+  },
+  "calibration": {
+    "review_dev_record": "Track record of this reviewer model on dev workload: several pass verdicts missed real production defects, and evidence-only rejections consistently occurred on defective changes.",
+    "review_tendency": "approving diffs after reading green test names or stopping at a test flaw without tracing the underlying production bug"
+  },
+  "rules": [
+    {
+      "id": "core_build_contract",
+      "primitive": "turn0_rule",
+      "role": "build",
+      "mode": "task_contract",
+      "priority": 100,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"]
+      },
+      "pathway": "turn0_system_rule",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "estimated_tokens": 120,
+        "section_id": "modulator_build_contract"
+      },
+      "templates": {
+        "text": "Read the specification and target source files in parallel batches. Implement every requirement cleanly using direct file tools (edit/write), verify with focused checks and exact spec verification commands, stage and commit intended edits, and call modulator_complete_build."
+      }
+    },
+    {
+      "id": "recover_partial_write",
+      "primitive": "partial_write_recovery",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 100,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "language_runtimes": ["compiled", "interpreted"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": "completion_gate",
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "two_stage_lexical_and_syntax": true
+      },
+      "templates": {
+        "nudge": "[partial-write check] {{path}} appears syntactically incomplete ({{diagnostic}}). Re-emit the complete file or close the truncated block before continuing.",
+        "completion_reason": "Partial/truncated file write detected in {{path}} ({{diagnostic}}).",
+        "completion_remedy": "Repair the syntax/truncation in {{path}}, re-run verification, commit, and resubmit modulator_complete_build."
+      }
+    },
+    {
+      "id": "env_fact_sheet",
+      "primitive": "env_fact_sheet",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 95,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"]
+      },
+      "pathway": "runtime_plumbing",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "enable_env_fact_sheet": true,
+        "max_chars": 480,
+        "timeout_ms": 400,
+        "include_systems_addendum": true,
+        "include_downstream_steps": false,
+        "estimated_tokens": 95
+      },
+      "templates": {}
+    },
+    {
+      "id": "pre_commit_hygiene_check",
+      "primitive": "pre_commit_hygiene",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 92,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "language_runtimes": ["compiled", "interpreted"],
+        "exclude_task_kinds": ["docs_config"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": "completion_gate",
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "check_syntax": true,
+        "check_git_diff": true,
+        "check_stray_artifacts": true,
+        "check_warning_suppressions": true,
+        "check_tmpdir_leaks": false,
+        "check_post_commit_dirty": true,
+        "max_refusals": 1
+      },
+      "templates": {
+        "nudge": "[hygiene check] Detected pre-commit issue: {{hygiene_summary}}. Check the reported issue. Preserve intentional and pre-existing files.",
+        "completion_reason": "Pre-commit hygiene check failed: {{hygiene_summary}}.",
+        "completion_remedy": "Correct any defects, preserve intentional and pre-existing files, and resubmit modulator_complete_build."
+      }
+    },
+    {
+      "id": "keep_best_green_checkpoint",
+      "primitive": "green_checkpoint_guard",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 87,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "language_runtimes": ["compiled", "interpreted"],
+        "exclude_task_kinds": ["docs_config"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": "completion_gate",
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "min_regressed_cycles": 2,
+        "brake_spin_on_green": false,
+        "max_refusals": 1
+      },
+      "templates": {
+        "nudge": "[green checkpoint] Post-green edits broke previously passing checks for {{regressed_cycles}} consecutive runs (last green tree: {{green_tree_sha}} at turn {{green_turn}}). Diff since last green:\n{{diff_stat}}\nRevert regressed hunks with `git checkout {{green_tree_sha}} -- <file>` or fix minimally instead of rewriting from scratch.",
+        "completion_reason": "Current working state is regressed compared to your earlier passing green checkpoint ({{green_tree_sha}} at turn {{green_turn}}).",
+        "completion_remedy": "Inspect `git diff {{green_tree_sha}}` ({{diff_stat}}), repair or restore the regressed behavior, re-run the passing tests, commit, and resubmit modulator_complete_build."
+      }
+    },
+    {
+      "id": "structured_junior_protocol",
+      "primitive": "junior_protocol_gate",
+      "role": "build",
+      "mode": "task_contract",
+      "priority": 74,
+      "when": {
+        "difficulties": ["medium", "hard"]
+      },
+      "pathway": "completion_gate",
+      "fallback_pathway": "tool_result_nudge",
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "min_spec_chars": 4000,
+        "min_requirements": 5,
+        "require_new_test_file": true,
+        "require_pre_edit_matrix": true,
+        "deadline_silence_ms": 240000,
+        "max_refusals": 1
+      },
+      "templates": {
+        "pre_edit_nudge": "[junior-protocol pre-edit matrix] Submit a Requirements-to-Test Matrix via modulator_artifact({ kind: \"matrix\", payload }) covering every stated requirement, error/fault invariant, and planned test file before editing production code.",
+        "completion_refusal": "[junior-protocol full done-done gate] Certify every Requirements-to-Test Matrix row via modulator_artifact({ kind: \"certification\", payload }), confirm at least one new/updated test file passed after your final edit, and verify baseline regression tests remain untouched. Missing: {{missing_certification_items}}."
+      }
+    },
+    {
+      "id": "fix_edit_anchor",
+      "primitive": "edit_ergonomics",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 65,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 3,
+      "cooldown_turns": 0,
+      "params": {
+        "context_lines": 12,
+        "normalize_overlapping_edits": true,
+        "excerpt_after_consecutive_errors": 2,
+        "excerpt_radius_lines": 20
+      },
+      "templates": {
+        "nudge": "[edit anchor] Exact text mismatch in {{path}}. Current region:\n{{excerpt}}"
+      }
+    },
+    {
+      "id": "fix_missing_path",
+      "primitive": "missing_path_inventory",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 65,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "scope_footprints": ["multi_file", "cross_module"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 3,
+      "cooldown_turns": 0,
+      "params": {
+        "checkout_relative_only": true,
+        "max_entries": 24
+      },
+      "templates": {
+        "nudge": "[path inventory] {{missing_path}} does not exist. Checkout-relative entries nearby: {{relative_siblings}}. Use only verified relative paths."
+      }
+    },
+    {
+      "id": "stop_shell_patching",
+      "primitive": "shell_patch_guard",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 65,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "language_runtimes": ["compiled", "interpreted"]
+      },
+      "pathway": "native_tool_contract",
+      "fallback_pathway": "tool_result_nudge",
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "tool_mode": "apply_patch"
+      },
+      "templates": {
+        "nudge": "[edit-tool notice] Do not patch source files through bash ({{command_preview}}). Switch immediately to edit/write."
+      }
+    },
+    {
+      "id": "parallelize_midrun_tools",
+      "primitive": "parallelize_serial_tools",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 62,
+      "when": {
+        "difficulties": ["medium", "hard"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "min_streak": 4,
+        "max_fires": 2,
+        "scope": "midrun"
+      },
+      "templates": {
+        "nudge": "[batching tip] Last {{streak_count}} mid-run turns issued one tool call at a time. Batch independent file reads, multi-file edits, or syntax + test + git checks in one turn to reduce round-trip latency."
+      }
+    },
+    {
+      "id": "stop_serial_lookups",
+      "primitive": "serial_lookup_stop",
+      "role": "build",
+      "mode": "ambient",
+      "priority": 60,
+      "when": {
+        "difficulties": ["medium", "hard"],
+        "scope_footprints": ["multi_file", "cross_module"],
+        "exclude_task_kinds": ["docs_config"]
+      },
+      "pathway": "assistant_prefill",
+      "fallback_pathway": "tool_result_nudge",
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "min_streak": 3
+      },
+      "templates": {
+        "prefill": "Let me batch-read the remaining related files in parallel in this turn:",
+        "nudge": "[batching notice] {{streak_count}} serial 1-call lookups in a row. Issue all remaining independent read/grep calls together in your next turn, then start editing."
+      }
+    },
+    {
+      "id": "review_env_fact_sheet",
+      "primitive": "env_fact_sheet",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 95,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "requires_features": ["has_executable_code"]
+      },
+      "pathway": "runtime_plumbing",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "enable_review_env_fact_sheet": true,
+        "max_chars": 640,
+        "timeout_ms": 400,
+        "estimated_tokens": 135
+      },
+      "templates": {}
+    },
+    {
+      "id": "escalate_demoted_finding",
+      "primitive": "review_verdict_gates",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 95,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "requires_features": ["has_production_code"]
+      },
+      "pathway": "completion_gate",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "kind": "escalate_demoted_finding",
+        "max_refusals": 1
+      },
+      "templates": {
+        "reason": "Your pass verdict records a behavioral defect as non-actionable/advisory: {{demoted_summary}}.",
+        "remedy": "If that defect violates the spec or breaks real behavior, promote it to an actionable finding and return needs-fix; otherwise explain concretely why it is benign and resubmit."
+      }
+    },
+    {
+      "id": "triage_blocking_findings",
+      "primitive": "review_verdict_gates",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 92,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "requires_features": ["has_production_code"]
+      },
+      "pathway": "completion_gate",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "kind": "triage_blocking_findings",
+        "max_blocking": 3,
+        "max_refusals": 1
+      },
+      "templates": {
+        "reason": "You submitted {{blocking_count}} actionable blocking findings (target <= {{max_blocking}} distinct root causes).",
+        "remedy": "Check each finding against the review contract. Merge duplicate symptoms and demote optional test suggestions or secondary nits to LOW (actionable: false). Keep every distinct actionable defect even above the target and resubmit."
+      }
+    },
+    {
+      "id": "trace_prod_from_test_flaw",
+      "primitive": "review_verdict_gates",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 80,
+      "when": {
+        "difficulties": ["easy", "medium", "hard"],
+        "requires_features": ["has_production_code"]
+      },
+      "pathway": "completion_gate",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "kind": "trace_prod_from_test_flaw",
+        "evidence_only_mode": "trace-production",
+        "max_refusals": 1
+      },
+      "templates": {
+        "reason": "All actionable findings concern tests or evidence.",
+        "remedy": "Trace the changed production code path behind each gap for independent defects unless already verified. Keep a finding actionable if an explicit acceptance criterion, invariant or required gate case has no exercising test or only a vacuous assertion, including when a required assertion was removed without equivalent coverage. Preserve missing or broken required gates. Demote optional test-hardening findings to LOW (actionable: false) and return verdict: pass only if no blocker remains."
+      }
+    },
+    {
+      "id": "audit_caller_and_producer_seams",
+      "primitive": "review_inspection_nudges",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 75,
+      "when": {
+        "difficulties": ["medium", "hard"],
+        "requires_features": ["has_production_code"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "kind": "seam_audit",
+        "min_tool_calls": 2,
+        "max_fires": 1
+      },
+      "templates": {
+        "nudge": "[Review seam audit] Check the changed symbols' parent wrappers, callers, and upstream producers. Batch any missing reads in one turn. Look for shared wrappers that expose extra actions or drop producer fields. Apply the review contract to each finding. Flag production code that overrides an explicit spec.md literal value (such as null, an exact status string, or a preserved base revision/content contract) to satisfy an unchanged helper, and never file a finding that itself overrides an explicit spec.md literal value in favor of an unchanged helper or speculative normalization. When an async producer (task, reader, callback) can be replaced or outlive its parent modal/overlay/mode instance (via replacement, parent close, or reopening a new parent instance while the prior operation is still running), trace BOTH live rendering (checking whether render/status predicates gate on the matching parent instance/generation ID rather than merely active parent != null/nil && in_flight != null/nil when cancellation/reset does not already prevent it) AND late completion events; report a defect only if that interleaving is reachable and mutates the successor's state or renders stale/in-flight UI outside its matching active parent instance (when state should be preserved without re-showing closed- or prior-parent UI), and once confirmed check sibling writers of that same state exposed to the same hazard once. For rollback or cleanup paths, verify existing non-regular entries are not classified as absent and deleted."
+      }
+    },
+    {
+      "id": "verify_review_with_live_probe",
+      "primitive": "review_inspection_nudges",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 70,
+      "when": {
+        "difficulties": ["medium", "hard"],
+        "requires_features": ["has_executable_code"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 1,
+      "cooldown_turns": 0,
+      "params": {
+        "kind": "live_probe",
+        "min_tool_calls": 4,
+        "max_fires": 1,
+        "require_zero_exec_commands": true
+      },
+      "templates": {
+        "nudge": "[Review live probe] No execution check has run yet. Re-running only the author's own test file does not verify unexercised spec clauses. If this diff changes runnable logic or state transitions, run an independent read-only probe exercising untested boundary and fault paths across ALL major changed modules before finalizing pass or needs-fix (do not stop after finding a single minor defect; flag production code that overrides an explicit spec.md literal value to satisfy an unchanged helper, and never file a finding that itself overrides an explicit spec.md literal value such as null, an exact status string, or a preserved base revision/content contract in favor of an unchanged helper or speculative normalization; prioritize symmetric containment/overlap, ancestor symlink aliases above root vs symlinks inside root, parent-directory changes invalidating nested child entries, concurrent-change aborts—including mid-read TOCTOU symlink/type/inode swaps checked against the pre-read snapshot before emitting path-safety or missing-file diagnostics so transient swaps trigger a fresh re-pass instead of leaking spurious errors—cooperative deadlines letting an already-admitted unit finish in flight while stopping subsequent queued units or retries rather than discarding mid-read work, CAS/precondition-failure handlers classifying directly from the authoritative returned current state or an uncached read rather than recursing through a stale stat cache under N-way concurrent creates and updates, exact cap/truncation counts—allowing N items intact, emitting a truncation sentinel only at N+1, applying caps after filtering/merging without early-stopping collection at the cap before downstream filtering unless overflow state is preserved for retained items so dropped items cannot hide real overflow or shrink a capped result below N, and applying truncation/early-abort side effects such as clearing partial extracted metadata/summaries whenever post-filter capping triggers truncation—top-level exact object or error-reference identity (`Object.is`/`===`) when reverting or clearing pending overlays back to baseline rather than checking only a nested field, restoring set-aside/stashed edits marking the draft dirty/unsaved without advancing its optimistic base revision or overwriting set-aside base content on later unrelated saves so saving against a newer server version still raises a CAS conflict, cancellation before/between/during async retries, child-process exit reporting via direct child wait independent of stdout/stderr pipe EOF when a descendant keeps inherited pipes open, single-step atomic lock+owner publish via temp file + link—never mkdir then owner file—with immediate stale-owner check on contention, write-ahead log ordering and state-vs-log crash consistency across kill-after-any-write—never publishing a visible downstream phase log entry before its state transition lands, never guessing whether an interrupted write landed from timestamps or equal field values, and instead coordinating state and log through a single atomic transaction or a pending-intent record carrying the staged temp file's (dev, ino) file identity verified on both recovery and read paths—SQLite write transactions nested under outer deferred transactions writing before reading and rolling back on conflict so read-to-write upgrades cannot trigger immediate SQLITE_BUSY bypassing busy_timeout, and transient single-write-failure recovery across every individual artifact directory; use `node --experimental-strip-types --input-type=module -e '...'`, an isolated probe script, or a targeted compiled-runtime probe rather than stopping at a static read-through, or trace the boundary directly if imports fail)."
+      }
+    },
+    {
+      "id": "parallelize_review_tools",
+      "primitive": "parallelize_serial_tools",
+      "role": "review",
+      "mode": "task_contract",
+      "priority": 62,
+      "when": {
+        "difficulties": ["medium", "hard"],
+        "requires_features": ["has_production_code"]
+      },
+      "pathway": "tool_result_nudge",
+      "fallback_pathway": null,
+      "max_doses": 2,
+      "cooldown_turns": 0,
+      "params": {
+        "min_streak": 4,
+        "max_fires": 2,
+        "scope": "review"
+      },
+      "templates": {
+        "nudge": "[batching tip] Last {{streak_count}} review turns issued one tool call at a time. Batch independent file reads, grep searches, or read-only checks in one turn to reduce round-trip latency."
+      }
+    }
+  ],
+  "provenance": {
+    "display_name": "DeepSeek V4.1 Flash (Official API)",
+    "profiled_at": "2026-12-21",
+    "source_commit_or_cohort": "spec-gym-v3-perf-pass-deepseek-official-20261221",
+    "status": "active"
+  }
+}

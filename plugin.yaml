@@ -1,0 +1,51 @@
+name: pi-modulator
+version: "0.1.0"
+description: >-
+  Runtime guards for DeepSeek models (a port of @pathguided/pi-modulator to Hermes): compact notes
+  appended to tool results (shell-patch guard, edit-anchor hint after a failed anchor, partial-write
+  recovery, serial single-call hints, pre-commit hygiene), a turn-1 environment fact sheet and a
+  guard against broad recursive filesystem traversal. The upstream Pi-free engine and the JSON rule
+  profiles are vendored under engine/ and run in one long-lived Node process per session.
+author: d.vasilyev
+license: Apache-2.0
+requires_hermes: ">=1.0.0"
+requires_env: []
+provides_hooks:
+  - on_session_start
+  - on_session_end
+  - pre_llm_call
+  - pre_tool_call
+  - transform_tool_result
+  - post_llm_call
+  - pre_verify
+config_schema:
+  engine_path:
+    type: str
+    default: ""
+    label: Engine directory override (optional)
+    description: Directory holding src/engine.mjs and profiles/. Empty uses the bundled engine/.
+  profile:
+    type: str
+    default: "deepseek-official-v2"
+    label: Rule profile
+    description: Bundled profile id, local JSON path or https URL (pinned with profile_sha when given).
+  profile_sha:
+    type: str
+    default: ""
+    label: Expected SHA-256 of the profile (optional)
+    description: When set, the profile is refused unless its SHA-256 matches.
+  role:
+    type: str
+    default: "ambient"
+    label: Initial role
+    description: ambient (rules as notes to tool results) or off. build/review are not enabled in this port.
+  shadow:
+    type: bool
+    default: false
+    label: Shadow mode
+    description: Record would-have-fired rules in plugin-data/pi-modulator/events.jsonl without injecting anything.
+  provider:
+    type: str
+    default: ""
+    label: Provider override
+    description: Provider name used for profile activation; empty reads model.provider from config.yaml.
