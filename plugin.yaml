@@ -1,4 +1,4 @@
-name: pi-modulator
+name: deepseek-modulator
 version: "0.1.0"
 description: >-
   Runtime guards for DeepSeek models (a port of @pathguided/pi-modulator to Hermes): compact notes
@@ -43,7 +43,7 @@ config_schema:
     type: bool
     default: false
     label: Shadow mode
-    description: Record would-have-fired rules in plugin-data/pi-modulator/events.jsonl without injecting anything.
+    description: Record would-have-fired rules in plugin-data/deepseek-modulator/events.jsonl without injecting anything.
   provider:
     type: str
     default: ""
